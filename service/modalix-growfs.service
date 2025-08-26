@@ -1,0 +1,10 @@
+[Unit]
+Description=Grow Root Filesystem
+DefaultDependencies=false
+After=systemd-remount-fs.service local-fs.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/modalix-growfs
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target
