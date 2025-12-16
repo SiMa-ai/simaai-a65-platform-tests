@@ -184,6 +184,7 @@ static void populatePktProbes() {
       fltDesc->fltStatus |= (1 & attr->getValue<bool>(childPath + "/respen")) << 1;
     }
 
+    desc.prevBytesCount = 0;
     pktProbes.push_back(desc);
   }
 }
@@ -227,8 +228,8 @@ static struct txnProbeDesc * addTxnProbe(string &basePath, JSONHelper* attr ){
     }
 
     obsPath += "/addr";
-    obs->addrBase.addrBase_low = attr->getValue<int>(obsPath+"/low");
-    obs->addrBase.addrBase_high = attr->getValue<int>(obsPath+"/high");
+    obs->addrBase.addrBase_low = stoul(attr->getValue<string>(obsPath+"/low"), nullptr, 16);
+    obs->addrBase.addrBase_high = stoul(attr->getValue<string>(obsPath+"/high"), nullptr, 16);
     obs->addrWindowSize = attr->getValue<uint8_t>(obsPath+"/window-size");
   }
   txnProbes.push_back(desc);
@@ -320,7 +321,6 @@ int initAndRunTransactionProbe(int fd) {
 
 int initAndRunPacketProbe(int fd) {
   int ret ;
-  uint64_t prevByteCnt = 0;
   long delta = 0;
 
   populatePktProbes();
@@ -342,12 +342,12 @@ int initAndRunPacketProbe(int fd) {
 	return -EAGAIN;
       }
 
-      delta = probeDesc->bytesCount - prevByteCnt;
+      delta = probeDesc->bytesCount - probeDesc->prevBytesCount;
       if (delta < 0)
         delta *= -1;
 
       printf("Bandwidth: %.2f MB/s\n", BW_IN_MB(delta / nRefreshOutInSec));
-      prevByteCnt = probeDesc->bytesCount;
+      probeDesc->prevBytesCount = probeDesc->bytesCount;
     }
 
   }
